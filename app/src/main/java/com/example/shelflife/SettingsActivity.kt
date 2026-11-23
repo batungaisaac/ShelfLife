@@ -1,20 +1,16 @@
 package com.example.shelflife
 
-import android.annotation.SuppressLint
 import android.graphics.Color
-import android.location.LocationManager
 import android.os.Bundle
-import android.os.CancellationSignal
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.core.content.ContextCompat
-import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.shelflife.data.SettingsRepository
+import com.example.shelflife.sensor.LocationReader
 import com.example.shelflife.ui.EXPIRING_SOON_DAYS
 import com.example.shelflife.ui.SettingsScreen
 import com.example.shelflife.ui.theme.ShelfLifeTheme
@@ -49,18 +45,10 @@ class SettingsActivity : ComponentActivity() {
     }
 
     // Only called once the location permission has been granted.
-    @SuppressLint("MissingPermission")
     private fun saveCurrentLocation(onDone: (Boolean) -> Unit) {
-        val manager = getSystemService(LocationManager::class.java)
-        val provider = if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-            LocationManager.NETWORK_PROVIDER
-        } else {
-            LocationManager.GPS_PROVIDER
-        }
-        LocationManagerCompat.getCurrentLocation(manager, provider, CancellationSignal(), ContextCompat.getMainExecutor(this)) { location ->
-            if (location != null) {
-                lifecycleScope.launch { settings.setSupermarket(location.latitude, location.longitude) }
-            }
+        lifecycleScope.launch {
+            val location = LocationReader(applicationContext).currentLocation()
+            if (location != null) settings.setSupermarket(location.latitude, location.longitude)
             onDone(location != null)
         }
     }
