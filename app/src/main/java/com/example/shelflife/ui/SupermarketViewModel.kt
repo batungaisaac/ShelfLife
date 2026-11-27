@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+// How close counts as being at the supermarket.
+const val NEAR_SUPERMARKET_METRES = 300f
+
 class SupermarketViewModel(application: Application) : AndroidViewModel(application) {
 
     private val settings = SettingsRepository(application)

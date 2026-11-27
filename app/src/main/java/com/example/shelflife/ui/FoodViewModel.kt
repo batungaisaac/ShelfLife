@@ -60,6 +60,10 @@ class FoodViewModel(application: Application) : AndroidViewModel(application) {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    // Everything still in the kitchen, ignoring search and filters.
+    val activeItems: StateFlow<List<FoodItem>> = repository.allActive
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val expiringSoonItems: StateFlow<List<FoodItem>> = repository.expiringWithin(EXPIRING_SOON_DAYS)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

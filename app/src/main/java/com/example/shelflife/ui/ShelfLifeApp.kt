@@ -81,7 +81,8 @@ private fun editItemRoute(id: Long) = "edit_item/$id"
 fun ShelfLifeApp(
     viewModel: FoodViewModel,
     shoppingListViewModel: ShoppingListViewModel = viewModel(),
-    wasteStatsViewModel: WasteStatsViewModel = viewModel()
+    wasteStatsViewModel: WasteStatsViewModel = viewModel(),
+    supermarketViewModel: SupermarketViewModel = viewModel()
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -213,6 +214,8 @@ fun ShelfLifeApp(
             composable(Screen.Home.route) {
                 HomeScreen(
                     viewModel,
+                    shoppingListViewModel,
+                    supermarketViewModel,
                     onMark = onMark,
                     onItemClick = { navController.navigate(editItemRoute(it.id)) }
                 )
