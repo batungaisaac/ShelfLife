@@ -21,6 +21,8 @@ class ExpiryCheckWorker(context: Context, params: WorkerParameters) :
         val days = SettingsRepository(applicationContext).warningDays.first()
         val count = AppDatabase.getDatabase(applicationContext).foodItemDao().countExpiringWithin(days)
         Log.d("ExpiryCheckWorker", "$count items expiring within $days days")
+        // Nothing to warn about, so no notification.
+        if (count > 0) showExpiryNotification(applicationContext, count, days)
         return Result.success()
     }
 }
