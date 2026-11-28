@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import com.example.shelflife.notify.createExpiryChannel
 import com.example.shelflife.notify.hasNotificationPermission
+import com.example.shelflife.notify.scheduleDailyExpiryCheck
 import com.example.shelflife.sensor.ShakeDetector
 import com.example.shelflife.ui.FoodViewModel
 import com.example.shelflife.ui.ShelfLifeApp
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
         viewModel.insertSampleItemsIfEmpty()
 
         createExpiryChannel(this)
+        scheduleDailyExpiryCheck(this)
         // Android 13+ has notifications off until the user allows them.
         // If they say no, the app still works, just without the daily reminder.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission(this)) {
