@@ -5,18 +5,25 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import kotlin.math.sqrt
 
-// Listens to the accelerometer. Not hooked up to any screen yet.
+// Listens to the accelerometer. Add it as a lifecycle observer and it
+// only runs while the screen is in the foreground.
 class ShakeDetector(
     context: Context,
     private val onShake: () -> Unit
-) : SensorEventListener {
+) : SensorEventListener, DefaultLifecycleObserver {
 
     private val sensorManager =
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val accelerometer: Sensor? =
         sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+
+    // False on some emulators and cheap phones, which have no accelerometer
+    val isAvailable: Boolean
+        get() = accelerometer != null
 
     // Last force we read, in g. Resting on a table this sits around 1.0
     var lastForce = 0f
@@ -25,7 +32,6 @@ class ShakeDetector(
     private var lastShakeTime = 0L
 
     fun start() {
-        // Some emulators and cheap phones have no accelerometer
         accelerometer ?: return
         sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI)
     }
@@ -33,6 +39,11 @@ class ShakeDetector(
     fun stop() {
         sensorManager.unregisterListener(this)
     }
+
+    override fun onResume(owner: LifecycleOwner) = start()
+
+    // No point reading the sensor when nobody can see the app
+    override fun onPause(owner: LifecycleOwner) = stop()
 
     override fun onSensorChanged(event: SensorEvent) {
         val x = event.values[0] / SensorManager.GRAVITY_EARTH

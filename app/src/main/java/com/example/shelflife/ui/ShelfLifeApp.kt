@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -50,6 +52,8 @@ import com.example.shelflife.data.ItemStatus
 import com.example.shelflife.ui.theme.Navy
 import com.example.shelflife.ui.theme.White
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 // Tabs in the bottom bar. label is the short name under the icon, title goes in the top bar.
@@ -76,10 +80,21 @@ private const val ADD_ITEM_ROUTE = "add_item"
 private const val EDIT_ITEM_ROUTE = "edit_item/{itemId}"
 private fun editItemRoute(id: Long) = "edit_item/$id"
 
+// Keeps one copy of each tab on the back stack, and each tab remembers
+// where you were when you come back to it.
+private fun NavController.navigateToTab(screen: Screen) {
+    navigate(screen.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShelfLifeApp(
     viewModel: FoodViewModel,
+    shakes: Flow<Unit> = emptyFlow(),
     shoppingListViewModel: ShoppingListViewModel = viewModel(),
     wasteStatsViewModel: WasteStatsViewModel = viewModel()
 ) {
@@ -91,6 +106,11 @@ fun ShelfLifeApp(
         ADD_ITEM_ROUTE -> "Add Item"
         EDIT_ITEM_ROUTE -> "Edit Item"
         else -> (currentTab ?: Screen.Home).title
+    }
+
+    // Shaking the phone jumps to Expiring Soon from anywhere.
+    LaunchedEffect(shakes) {
+        shakes.collect { navController.navigateToTab(Screen.ExpiringSoon) }
     }
 
     // Snackbar lives at app level so it survives switching tabs.
@@ -190,13 +210,7 @@ fun ShelfLifeApp(
                     Screen.entries.forEach { screen ->
                         NavigationBarItem(
                             selected = screen == currentTab,
-                            onClick = {
-                                navController.navigate(screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navController.navigateToTab(screen) },
                             icon = { Icon(screen.iconPainter(), contentDescription = null) },
                             label = { Text(screen.label) }
                         )
@@ -217,7 +231,12 @@ fun ShelfLifeApp(
                     onItemClick = { navController.navigate(editItemRoute(it.id)) }
                 )
             }
-            composable(Screen.ExpiringSoon.route) { ExpiringSoonScreen(viewModel) }
+            composable(Screen.ExpiringSoon.route) {
+                ExpiringSoonScreen(
+                    viewModel,
+                    onItemClick = { navController.navigate(editItemRoute(it.id)) }
+                )
+            }
             composable(Screen.ShoppingList.route) { ShoppingListScreen(shoppingListViewModel) }
             composable(Screen.WasteStats.route) { WasteStatsScreen(wasteStatsViewModel) }
             composable(ADD_ITEM_ROUTE) {
