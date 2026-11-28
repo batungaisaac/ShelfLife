@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.shelflife.data.FoodItem
 import com.example.shelflife.data.ItemStatus
@@ -33,6 +34,8 @@ import com.example.shelflife.data.StorageLocation
 @Composable
 fun HomeScreen(
     viewModel: FoodViewModel,
+    shoppingListViewModel: ShoppingListViewModel,
+    supermarketViewModel: SupermarketViewModel,
     onMark: (FoodItem, ItemStatus) -> Unit,
     onItemClick: (FoodItem) -> Unit,
     modifier: Modifier = Modifier
@@ -40,8 +43,24 @@ fun HomeScreen(
     val items by viewModel.homeItems.collectAsStateWithLifecycle()
     val location by viewModel.locationFilter.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val distance by supermarketViewModel.distance.collectAsStateWithLifecycle()
+
+    // Check again each time Home comes back into view.
+    LifecycleResumeEffect(Unit) {
+        supermarketViewModel.checkDistance()
+        onPauseOrDispose { }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
+        if (distance?.let { it <= NEAR_SUPERMARKET_METRES } == true) {
+            val have by viewModel.activeItems.collectAsStateWithLifecycle()
+            val list by shoppingListViewModel.items.collectAsStateWithLifecycle()
+            NearSupermarketBanner(
+                have = have.map { it.name },
+                toBuy = list.filterNot { it.isChecked }.map { it.name }
+            )
+        }
+
         OutlinedTextField(
             value = query,
             onValueChange = viewModel::setSearchQuery,

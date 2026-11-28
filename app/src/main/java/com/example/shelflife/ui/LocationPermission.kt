@@ -1,6 +1,7 @@
 package com.example.shelflife.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,10 +39,9 @@ fun rememberLocationPermission(onResult: (Boolean) -> Unit): () -> Unit {
             }
         )
     }
-    return {
-        val granted = permissions.any {
-            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-        }
-        if (granted) onResult(true) else showRationale = true
-    }
+    return { if (hasLocationPermission(context)) onResult(true) else showRationale = true }
+}
+
+fun hasLocationPermission(context: Context): Boolean = permissions.any {
+    ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
 }
