@@ -1,5 +1,10 @@
 package com.example.shelflife.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.shelflife.data.Supermarket
 import com.example.shelflife.ui.theme.Navy
@@ -43,6 +49,7 @@ fun SettingsScreen(
     onClearSupermarket: () -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     var locationMessage by remember { mutableStateOf<String?>(null) }
     val askForLocation = rememberLocationPermission { granted ->
         if (granted) {
@@ -89,11 +96,25 @@ fun SettingsScreen(
                 val place = supermarket?.let { "%.4f, %.4f".format(it.latitude, it.longitude) } ?: "Not set"
                 Text("Supermarket: $place", modifier = Modifier.weight(1f))
                 if (supermarket != null) {
+                    TextButton(onClick = { openInMaps(context, supermarket) }) { Text("Open in maps") }
                     TextButton(onClick = { locationMessage = null; onClearSupermarket() }) { Text("Clear") }
                 }
             }
             Button(onClick = askForLocation) { Text("Use my current location") }
             locationMessage?.let { Text(it) }
         }
+    }
+}
+
+// Implicit ACTION_VIEW with a geo: address, so any maps app on the phone can open it.
+// The q= part drops a labelled pin instead of just centring the map.
+private fun openInMaps(context: Context, supermarket: Supermarket) {
+    val lat = supermarket.latitude
+    val lng = supermarket.longitude
+    val uri = Uri.parse("geo:$lat,$lng?q=$lat,$lng(My supermarket)")
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(context, "No maps app found", Toast.LENGTH_SHORT).show()
     }
 }
