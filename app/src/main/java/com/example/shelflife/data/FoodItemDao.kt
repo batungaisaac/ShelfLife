@@ -41,6 +41,16 @@ interface FoodItemDao {
     )
     fun getExpiringWithin(days: Int): Flow<List<FoodItem>>
 
+    // Same window as above, but a one-off count for the daily reminder.
+    @Query(
+        """
+        SELECT COUNT(*) FROM food_items
+        WHERE status = 'ACTIVE'
+          AND expiryDate <= (strftime('%s', 'now') + :days * 86400) * 1000
+        """
+    )
+    suspend fun countExpiringWithin(days: Int): Int
+
     @Query("SELECT * FROM food_items WHERE status = :status ORDER BY dateResolved DESC")
     fun getByStatus(status: ItemStatus): Flow<List<FoodItem>>
 

@@ -1,6 +1,7 @@
 package com.example.shelflife
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.graphics.Color
@@ -10,13 +11,19 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import com.example.shelflife.notify.EXTRA_OPEN_SCREEN
+import com.example.shelflife.notify.SCREEN_EXPIRING_SOON
 import com.example.shelflife.notify.createExpiryChannel
 import com.example.shelflife.notify.hasNotificationPermission
+import com.example.shelflife.notify.scheduleDailyExpiryCheck
 import com.example.shelflife.sensor.ShakeDetector
 import com.example.shelflife.ui.FoodViewModel
 import com.example.shelflife.ui.ShelfLifeApp
 import com.example.shelflife.ui.theme.ShelfLifeTheme
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.receiveAsFlow
 
 class MainActivity : ComponentActivity() {
 
@@ -24,6 +31,10 @@ class MainActivity : ComponentActivity() {
 
     // Gets one event per shake, passed down to the app below.
     private val shakes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    // Set when the expiry notification is tapped. A channel holds the event
+    // until the app is drawn and ready to navigate.
+    private val openExpiringSoon = Channel<Unit>(Channel.CONFLATED)
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -34,6 +45,7 @@ class MainActivity : ComponentActivity() {
         viewModel.insertSampleItemsIfEmpty()
 
         createExpiryChannel(this)
+        scheduleDailyExpiryCheck(this)
         // Android 13+ has notifications off until the user allows them.
         // If they say no, the app still works, just without the daily reminder.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission(this)) {
@@ -46,12 +58,27 @@ class MainActivity : ComponentActivity() {
         // No accelerometer means no shake shortcut, the rest of the app works the same.
         if (shakeDetector.isAvailable) lifecycle.addObserver(shakeDetector)
 
+        // Only on a fresh start, so rotating doesn't jump back to Expiring Soon.
+        if (savedInstanceState == null) handleOpenScreen(intent)
+        // A shake and a notification tap both end up on Expiring Soon.
+        val openExpiring = merge(shakes, openExpiringSoon.receiveAsFlow())
+
         // The top bar is always navy, so keep the status bar icons white.
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         setContent {
             ShelfLifeTheme {
-                ShelfLifeApp(viewModel, shakes = shakes)
+                ShelfLifeApp(viewModel, shakes = openExpiring)
             }
         }
+    }
+
+    // The app was already open when the notification was tapped.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleOpenScreen(intent)
+    }
+
+    private fun handleOpenScreen(intent: Intent) {
+        if (intent.getStringExtra(EXTRA_OPEN_SCREEN) == SCREEN_EXPIRING_SOON) openExpiringSoon.trySend(Unit)
     }
 }
