@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folder the camera app is allowed to write into. -->
+<paths>
+    <files-path name="item_photos" path="photos/" />
+</paths>

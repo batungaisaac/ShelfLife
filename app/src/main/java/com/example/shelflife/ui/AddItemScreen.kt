@@ -1,5 +1,9 @@
 package com.example.shelflife.ui
 
+import android.content.ActivityNotFoundException
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,11 +37,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.shelflife.data.FoodItem
 import com.example.shelflife.data.ItemStatus
 import com.example.shelflife.data.StorageLocation
+import com.example.shelflife.data.newPhotoFile
+import com.example.shelflife.data.photoUri
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -63,6 +70,15 @@ fun AddItemScreen(
     var expiryMillis by rememberSaveable { mutableStateOf(startOfToday() + TimeUnit.DAYS.toMillis(7)) }
     var notes by rememberSaveable { mutableStateOf("") }
     var price by rememberSaveable { mutableStateOf("") }
+    var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    // Where the camera is writing right now. Saved too, since the form
+    // can be recreated (rotation) while the camera app is open.
+    var pendingPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        if (saved) photoPath = pendingPhoto
+        pendingPhoto = null
+    }
 
     // The item as it is in the database. Kept so fields the form doesn't show survive the edit.
     var original by remember { mutableStateOf<FoodItem?>(null) }
@@ -80,6 +96,7 @@ fun AddItemScreen(
             expiryMillis = item.expiryDate.time
             notes = item.notes.orEmpty()
             price = item.price?.let { formatQuantity(it) }.orEmpty()
+            photoPath = item.photoPath
             filled = true
         }
     }
@@ -165,6 +182,22 @@ fun AddItemScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
+        // Opens whatever camera app the phone has (implicit intent).
+        OutlinedButton(
+            onClick = {
+                val file = newPhotoFile(context)
+                pendingPhoto = file.absolutePath
+                try {
+                    takePhoto.launch(photoUri(context, file))
+                } catch (e: ActivityNotFoundException) {
+                    Toast.makeText(context, "No camera app found", Toast.LENGTH_SHORT).show()
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (photoPath == null) "Take photo" else "Retake photo")
+        }
+
         Button(
             onClick = {
                 val qty = parsedQuantity ?: return@Button
@@ -176,6 +209,7 @@ fun AddItemScreen(
                         location = location,
                         expiryDate = Date(expiryMillis),
                         notes = notes.trim().ifEmpty { null },
+                        photoPath = photoPath,
                         price = parsedPrice
                     )
                 } else {
@@ -188,6 +222,7 @@ fun AddItemScreen(
                         location = location,
                         expiryDate = Date(expiryMillis),
                         notes = notes.trim().ifEmpty { null },
+                        photoPath = photoPath,
                         price = parsedPrice
                     )
                 }
