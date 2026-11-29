@@ -1,5 +1,8 @@
 package com.example.shelflife.ui
 
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -38,6 +42,7 @@ import com.example.shelflife.data.ShoppingListItem
 fun ShoppingListScreen(viewModel: ShoppingListViewModel, modifier: Modifier = Modifier) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     var newItem by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
 
     fun addItem() {
         if (newItem.isNotBlank()) {
@@ -70,11 +75,11 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel, modifier: Modifier = Mo
             return@Column
         }
 
-        if (items.any { it.isChecked }) {
-            TextButton(
-                onClick = { viewModel.clearTicked() },
-                modifier = Modifier.align(Alignment.End).padding(end = 8.dp)
-            ) { Text("Clear ticked") }
+        Row(modifier = Modifier.align(Alignment.End).padding(end = 8.dp)) {
+            TextButton(onClick = { shareList(context, items) }) { Text("Share") }
+            if (items.any { it.isChecked }) {
+                TextButton(onClick = { viewModel.clearTicked() }) { Text("Clear ticked") }
+            }
         }
 
         LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -84,6 +89,22 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel, modifier: Modifier = Mo
             }
         }
     }
+}
+
+// Sends what's still left to buy as plain text. ACTION_SEND is implicit, so the
+// chooser lists every app that takes text (WhatsApp, SMS, email...).
+private fun shareList(context: Context, items: List<ShoppingListItem>) {
+    val toBuy = items.filter { !it.isChecked }
+    if (toBuy.isEmpty()) {
+        Toast.makeText(context, "Everything is ticked off", Toast.LENGTH_SHORT).show()
+        return
+    }
+    val text = "Shopping list:\n" + toBuy.joinToString("\n") { "- ${it.name}" }
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(send, "Share shopping list"))
 }
 
 @Composable
