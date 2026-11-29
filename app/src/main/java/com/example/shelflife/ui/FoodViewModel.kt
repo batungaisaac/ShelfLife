@@ -7,6 +7,7 @@ import com.example.shelflife.data.AppDatabase
 import com.example.shelflife.data.FoodItem
 import com.example.shelflife.data.FoodRepository
 import com.example.shelflife.data.ItemStatus
+import com.example.shelflife.data.SettingsRepository
 import com.example.shelflife.data.StorageLocation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,7 @@ import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
-// Items expiring within this many days show up on the Expiring Soon screen.
+// Default warning window, used until the user picks one in Settings.
 const val EXPIRING_SOON_DAYS = 3
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -64,7 +65,12 @@ class FoodViewModel(application: Application) : AndroidViewModel(application) {
     val activeItems: StateFlow<List<FoodItem>> = repository.allActive
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val expiringSoonItems: StateFlow<List<FoodItem>> = repository.expiringWithin(EXPIRING_SOON_DAYS)
+    // The warning window from Settings, so this screen matches the daily notification.
+    val warningDays: StateFlow<Int> = SettingsRepository(application).warningDays
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EXPIRING_SOON_DAYS)
+
+    val expiringSoonItems: StateFlow<List<FoodItem>> = warningDays
+        .flatMapLatest { days -> repository.expiringWithin(days) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun insert(item: FoodItem) = viewModelScope.launch {

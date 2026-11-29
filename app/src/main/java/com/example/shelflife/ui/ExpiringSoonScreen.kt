@@ -17,9 +17,10 @@ fun ExpiringSoonScreen(
     modifier: Modifier = Modifier
 ) {
     val items by viewModel.expiringSoonItems.collectAsStateWithLifecycle()
+    val days by viewModel.warningDays.collectAsStateWithLifecycle()
 
     if (items.isEmpty()) {
-        EmptyMessage("Nothing expiring in the next $EXPIRING_SOON_DAYS days", modifier)
+        EmptyMessage("Nothing expiring in the next $days days", modifier)
         return
     }
 

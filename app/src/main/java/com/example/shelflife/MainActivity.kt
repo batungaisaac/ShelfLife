@@ -11,6 +11,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.shelflife.data.SettingsRepository
 import com.example.shelflife.notify.EXTRA_OPEN_SCREEN
 import com.example.shelflife.notify.SCREEN_EXPIRING_SOON
 import com.example.shelflife.notify.createExpiryChannel
@@ -24,6 +28,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -31,6 +36,7 @@ class MainActivity : ComponentActivity() {
 
     // Gets one event per shake, passed down to the app below.
     private val shakes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var shakeOn = true
 
     // Set when the expiry notification is tapped. A channel holds the event
     // until the app is drawn and ready to navigate.
@@ -54,7 +60,14 @@ class MainActivity : ComponentActivity() {
 
         // Starts on resume and stops on pause, so the sensor isn't
         // draining the battery while the app is in the background.
-        val shakeDetector = ShakeDetector(this, onShake = { shakes.tryEmit(Unit) })
+        val shakeDetector = ShakeDetector(this, onShake = { if (shakeOn) shakes.tryEmit(Unit) })
+        // Follow the Settings switch. Collected while started, so coming back
+        // from Settings picks up the new value straight away.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                SettingsRepository(this@MainActivity).shakeEnabled.collect { shakeOn = it }
+            }
+        }
         // No accelerometer means no shake shortcut, the rest of the app works the same.
         if (shakeDetector.isAvailable) lifecycle.addObserver(shakeDetector)
 

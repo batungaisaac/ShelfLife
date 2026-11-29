@@ -33,6 +33,7 @@ class ShakeDetector(
 
     fun start() {
         accelerometer ?: return
+        // UI rate is plenty to catch a shake and uses less battery than GAME or FASTEST
         sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI)
     }
 

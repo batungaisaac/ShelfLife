@@ -14,6 +14,7 @@ data class Supermarket(val latitude: Double, val longitude: Double)
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
+// Small app settings saved on the phone with DataStore. Nothing here leaves the device.
 class SettingsRepository(private val context: Context) {
 
     private val shakeKey = booleanPreferencesKey("shake_to_open")

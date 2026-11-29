@@ -46,6 +46,7 @@ fun showExpiryNotification(context: Context, count: Int, days: Int) {
     val open = Intent(context, MainActivity::class.java)
         .putExtra(EXTRA_OPEN_SCREEN, SCREEN_EXPIRING_SOON)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    // IMMUTABLE so no other app can change where the tap goes.
     val tap = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     val notification = NotificationCompat.Builder(context, EXPIRY_CHANNEL_ID)
         .setSmallIcon(android.R.drawable.ic_popup_reminder)

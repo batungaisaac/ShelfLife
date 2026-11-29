@@ -25,6 +25,8 @@ class SupermarketViewModel(application: Application) : AndroidViewModel(applicat
     private val _distance = MutableStateFlow<Float?>(null)
     val distance: StateFlow<Float?> = _distance.asStateFlow()
 
+    // Called when Home opens, not in the background, so location is only
+    // read while the user is actually looking at the app.
     fun checkDistance() = viewModelScope.launch {
         val supermarket = settings.supermarket.first()
         val here = if (supermarket != null && hasLocationPermission(getApplication())) {
