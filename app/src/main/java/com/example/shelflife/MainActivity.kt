@@ -36,7 +36,6 @@ class MainActivity : ComponentActivity() {
 
     // Gets one event per shake, passed down to the app below.
     private val shakes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    private var shakeOn = true
 
     // Set when the expiry notification is tapped. A channel holds the event
     // until the app is drawn and ready to navigate.
@@ -60,16 +59,24 @@ class MainActivity : ComponentActivity() {
 
         // Starts on resume and stops on pause, so the sensor isn't
         // draining the battery while the app is in the background.
-        val shakeDetector = ShakeDetector(this, onShake = { if (shakeOn) shakes.tryEmit(Unit) })
+        val shakeDetector = ShakeDetector(this, onShake = { shakes.tryEmit(Unit) })
         // Follow the Settings switch. Collected while started, so coming back
         // from Settings picks up the new value straight away.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                SettingsRepository(this@MainActivity).shakeEnabled.collect { shakeOn = it }
+                SettingsRepository(this@MainActivity).shakeEnabled.collect { on ->
+                    // No accelerometer means no shake shortcut, the rest of the app works the same.
+                    if (!shakeDetector.isAvailable) return@collect
+                    if (on) {
+                        lifecycle.addObserver(shakeDetector)
+                    } else {
+                        // Switched off, so stop listening to the sensor at all.
+                        lifecycle.removeObserver(shakeDetector)
+                        shakeDetector.stop()
+                    }
+                }
             }
         }
-        // No accelerometer means no shake shortcut, the rest of the app works the same.
-        if (shakeDetector.isAvailable) lifecycle.addObserver(shakeDetector)
 
         // Only on a fresh start, so rotating doesn't jump back to Expiring Soon.
         if (savedInstanceState == null) handleOpenScreen(intent)
