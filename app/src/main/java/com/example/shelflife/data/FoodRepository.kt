@@ -3,8 +3,13 @@ package com.example.shelflife.data
 import kotlinx.coroutines.flow.Flow
 import java.util.Date
 
+/**
+ * The one place the ViewModels go for food items. It hides the DAO so the UI
+ * doesn't depend on Room directly.
+ */
 class FoodRepository(private val foodItemDao: FoodItemDao) {
 
+    /** Every item, including used and binned ones. */
     val all: Flow<List<FoodItem>> = foodItemDao.getAll()
 
     val allActive: Flow<List<FoodItem>> = foodItemDao.getAllActive()
@@ -16,6 +21,7 @@ class FoodRepository(private val foodItemDao: FoodItemDao) {
     fun countResolvedSince(status: ItemStatus, since: Date): Flow<Int> =
         foodItemDao.countResolvedSince(status, since)
 
+    /** Items whose name contains [query]. */
     fun search(query: String): Flow<List<FoodItem>> = foodItemDao.searchByName(query)
 
     suspend fun getById(id: Long): FoodItem? = foodItemDao.getById(id)

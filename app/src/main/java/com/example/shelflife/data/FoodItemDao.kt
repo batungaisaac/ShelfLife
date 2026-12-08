@@ -8,6 +8,10 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import java.util.Date
 
+/**
+ * Database queries for food items. Lists come back as a Flow so the screens update
+ * on their own when the table changes; one-off calls are suspend functions.
+ */
 @Dao
 interface FoodItemDao {
 
@@ -20,12 +24,14 @@ interface FoodItemDao {
     @Delete
     suspend fun delete(item: FoodItem)
 
+    /** A single item for the edit form, or null if it's gone. */
     @Query("SELECT * FROM food_items WHERE id = :id")
     suspend fun getById(id: Long): FoodItem?
 
     @Query("SELECT * FROM food_items ORDER BY expiryDate ASC")
     fun getAll(): Flow<List<FoodItem>>
 
+    /** Everything still in the kitchen, soonest expiry first. */
     @Query("SELECT * FROM food_items WHERE status = 'ACTIVE' ORDER BY expiryDate ASC")
     fun getAllActive(): Flow<List<FoodItem>>
 
@@ -51,6 +57,7 @@ interface FoodItemDao {
     )
     suspend fun countExpiringWithin(days: Int): Int
 
+    /** Used or binned items, most recent first. */
     @Query("SELECT * FROM food_items WHERE status = :status ORDER BY dateResolved DESC")
     fun getByStatus(status: ItemStatus): Flow<List<FoodItem>>
 
