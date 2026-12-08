@@ -101,8 +101,9 @@ fun AddItemScreen(
         }
     }
 
-    var showDatePicker by remember { mutableStateOf(false) }
-    var showUseSome by remember { mutableStateOf(false) }
+    // Saveable so an open dialog stays open when the phone is rotated.
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var showUseSome by rememberSaveable { mutableStateOf(false) }
 
     val parsedQuantity = quantity.toDoubleOrNull()
     val parsedPrice = price.toDoubleOrNull()
