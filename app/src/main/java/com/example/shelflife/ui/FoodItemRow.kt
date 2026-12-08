@@ -31,10 +31,14 @@ import java.util.Calendar
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
+/**
+ * One food item in a list. Items expiring within [warningDays] get an orange label.
+ */
 @Composable
 fun FoodItemRow(
     item: FoodItem,
     modifier: Modifier = Modifier,
+    warningDays: Int = EXPIRING_SOON_DAYS,
     onClick: (() -> Unit)? = null
 ) {
     val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
@@ -66,7 +70,7 @@ fun FoodItemRow(
                 color = when {
                     item.status != ItemStatus.ACTIVE -> MaterialTheme.colorScheme.onSurfaceVariant
                     days < 0 -> MaterialTheme.colorScheme.error
-                    days <= EXPIRING_SOON_DAYS -> Color(0xFFE65100)
+                    days <= warningDays -> Color(0xFFE65100)
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
             )

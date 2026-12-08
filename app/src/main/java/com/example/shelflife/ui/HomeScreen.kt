@@ -43,6 +43,7 @@ fun HomeScreen(
     val items by viewModel.homeItems.collectAsStateWithLifecycle()
     val location by viewModel.locationFilter.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val warningDays by viewModel.warningDays.collectAsStateWithLifecycle()
     val distance by supermarketViewModel.distance.collectAsStateWithLifecycle()
 
     // Check again each time Home comes back into view.
@@ -95,7 +96,12 @@ fun HomeScreen(
 
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(items, key = { it.id }) { item ->
-                SwipeableFoodItemRow(item, onMark = onMark, onClick = { onItemClick(item) })
+                SwipeableFoodItemRow(
+                    item,
+                    warningDays = warningDays,
+                    onMark = onMark,
+                    onClick = { onItemClick(item) }
+                )
                 HorizontalDivider()
             }
         }

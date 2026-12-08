@@ -26,7 +26,7 @@ fun ExpiringSoonScreen(
 
     LazyColumn(modifier = modifier.fillMaxSize()) {
         items(items, key = { it.id }) { item ->
-            FoodItemRow(item, onClick = { onItemClick(item) })
+            FoodItemRow(item, warningDays = days, onClick = { onItemClick(item) })
             HorizontalDivider()
         }
     }

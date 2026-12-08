@@ -31,6 +31,7 @@ fun SwipeableFoodItemRow(
     item: FoodItem,
     onMark: (FoodItem, ItemStatus) -> Unit,
     modifier: Modifier = Modifier,
+    warningDays: Int = EXPIRING_SOON_DAYS,
     onClick: (() -> Unit)? = null
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
@@ -64,7 +65,7 @@ fun SwipeableFoodItemRow(
             }
         }
     ) {
-        FoodItemRow(item, onClick = onClick)
+        FoodItemRow(item, warningDays = warningDays, onClick = onClick)
     }
 }
 
