@@ -12,8 +12,11 @@ import com.example.shelflife.data.SettingsRepository
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
-// Runs once a day in the background and counts what's about to expire,
-// using the same warning window the user picked in Settings.
+/**
+ * Runs once a day in the background and counts what's about to expire,
+ * using the same warning window the user picked in Settings.
+ * CoroutineWorker runs off the main thread, so the database call is safe here.
+ */
 class ExpiryCheckWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
 
@@ -27,7 +30,10 @@ class ExpiryCheckWorker(context: Context, params: WorkerParameters) :
     }
 }
 
-// KEEP means opening the app again doesn't restart the 24 hour timer.
+/**
+ * Schedules [ExpiryCheckWorker] once a day.
+ * KEEP means opening the app again doesn't restart the 24 hour timer.
+ */
 fun scheduleDailyExpiryCheck(context: Context) {
     val request = PeriodicWorkRequestBuilder<ExpiryCheckWorker>(1, TimeUnit.DAYS).build()
     WorkManager.getInstance(context).enqueueUniquePeriodicWork(

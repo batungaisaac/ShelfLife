@@ -6,6 +6,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
+/**
+ * The app's Room database, holding the food and shopping list tables.
+ * There is only ever one instance; [getDatabase] creates it the first time.
+ */
 @Database(
     entities = [FoodItem::class, ShoppingListItem::class],
     version = 1,
@@ -21,6 +25,7 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        /** Returns the shared database. synchronized stops two threads building it at once. */
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(

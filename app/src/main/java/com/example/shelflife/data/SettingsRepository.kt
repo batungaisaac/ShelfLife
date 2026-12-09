@@ -10,11 +10,15 @@ import com.example.shelflife.ui.EXPIRING_SOON_DAYS
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/** The user's saved supermarket location, for the near-supermarket banner. */
 data class Supermarket(val latitude: Double, val longitude: Double)
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
-// Small app settings saved on the phone with DataStore. Nothing here leaves the device.
+/**
+ * Small app settings saved on the phone with DataStore. Nothing here leaves the device.
+ * Each value is a Flow, so screens and the worker always read the latest setting.
+ */
 class SettingsRepository(private val context: Context) {
 
     private val shakeKey = booleanPreferencesKey("shake_to_open")
@@ -22,8 +26,10 @@ class SettingsRepository(private val context: Context) {
     private val supermarketLatKey = doublePreferencesKey("supermarket_lat")
     private val supermarketLngKey = doublePreferencesKey("supermarket_lng")
 
+    /** Shake to open Add Item. On by default. */
     val shakeEnabled: Flow<Boolean> = context.dataStore.data.map { it[shakeKey] ?: true }
 
+    /** How many days before expiry an item counts as expiring soon. */
     val warningDays: Flow<Int> = context.dataStore.data.map { it[warningDaysKey] ?: EXPIRING_SOON_DAYS }
 
     // Null until the user saves one.
@@ -48,6 +54,7 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    /** Forgets the saved supermarket, which hides the banner. */
     suspend fun clearSupermarket() {
         context.dataStore.edit {
             it.remove(supermarketLatKey)

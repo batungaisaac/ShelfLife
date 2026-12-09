@@ -21,8 +21,10 @@ private const val EXPIRY_NOTIFICATION_ID = 1
 const val EXTRA_OPEN_SCREEN = "open_screen"
 const val SCREEN_EXPIRING_SOON = "expiring_soon"
 
-// Channels only exist on Android 8+. Creating one that already exists does
-// nothing, so it's fine to call this every time the app starts.
+/**
+ * Creates the notification channel for expiry reminders. Channels only exist on Android 8+.
+ * Creating one that already exists does nothing, so it's fine to call this on every start.
+ */
 fun createExpiryChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val channel = NotificationChannel(
@@ -35,7 +37,10 @@ fun createExpiryChannel(context: Context) {
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }
 
-// e.g. "3 items expire tomorrow". Does nothing if notifications are off.
+/**
+ * Shows the daily reminder, e.g. "3 items expire tomorrow". Tapping it opens Expiring Soon.
+ * Does nothing if notifications are off.
+ */
 @SuppressLint("MissingPermission") // checked by hasNotificationPermission
 fun showExpiryNotification(context: Context, count: Int, days: Int) {
     if (!hasNotificationPermission(context)) return
@@ -58,7 +63,7 @@ fun showExpiryNotification(context: Context, count: Int, days: Int) {
     NotificationManagerCompat.from(context).notify(EXPIRY_NOTIFICATION_ID, notification)
 }
 
-// Before Android 13 notifications are allowed without asking.
+/** True if we can post notifications. Before Android 13 they're allowed without asking. */
 fun hasNotificationPermission(context: Context): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
