@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.shelflife.data.AppDatabase
 import com.example.shelflife.data.FoodRepository
+import com.example.shelflife.data.FoodItem
 import com.example.shelflife.data.ItemStatus
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +14,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.util.Calendar
 import java.util.Date
+import java.util.Locale
+
+/** Used and binned counts for one month of the chart, e.g. "Mar". */
+data class MonthBar(val label: String, val used: Int, val binned: Int)
 
 data class MonthStats(val used: Int = 0, val binned: Int = 0) {
     val total: Int get() = used + binned
@@ -51,4 +56,29 @@ class WasteStatsViewModel(application: Application) : AndroidViewModel(applicati
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0.0)
+
+    // The last six months, oldest first, ending with this month.
+    val lastSixMonths: StateFlow<List<MonthBar>> = Calendar.getInstance().apply {
+        time = monthStart
+        add(Calendar.MONTH, -5)
+    }.time.let { start ->
+        repository.resolvedSince(start).map { items -> groupByMonth(start, items) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private fun groupByMonth(start: Date, items: List<FoodItem>): List<MonthBar> {
+        val cal = Calendar.getInstance()
+        // Month key like 2026 * 12 + month, so December and January sort correctly.
+        fun key(date: Date): Int {
+            cal.time = date
+            return cal.get(Calendar.YEAR) * 12 + cal.get(Calendar.MONTH)
+        }
+        val byMonth = items.filter { it.dateResolved != null }.groupBy { key(it.dateResolved!!) }
+        return List(6) { i ->
+            cal.time = start
+            cal.add(Calendar.MONTH, i)
+            val label = cal.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.getDefault()) ?: ""
+            val month = byMonth[key(cal.time)].orEmpty()
+            MonthBar(label, month.count { it.status == ItemStatus.USED }, month.count { it.status == ItemStatus.BINNED })
+        }
+    }
 }
