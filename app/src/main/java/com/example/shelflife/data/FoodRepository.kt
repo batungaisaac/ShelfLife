@@ -21,6 +21,8 @@ class FoodRepository(private val foodItemDao: FoodItemDao) {
     fun countResolvedSince(status: ItemStatus, since: Date): Flow<Int> =
         foodItemDao.countResolvedSince(status, since)
 
+    fun pricedBinnedSince(since: Date): Flow<List<FoodItem>> = foodItemDao.getPricedBinnedSince(since)
+
     /** Items whose name contains [query]. */
     fun search(query: String): Flow<List<FoodItem>> = foodItemDao.searchByName(query)
 

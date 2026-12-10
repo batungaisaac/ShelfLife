@@ -21,15 +21,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
 
 private val UsedColor = Color(0xFF2E7D32)
 private val BinnedColor = Color(0xFFC62828)
 
+/**
+ * Waste Stats tab: this month's used vs binned counts, a split bar,
+ * and how much money the binned food cost.
+ */
 @Composable
 fun WasteStatsScreen(viewModel: WasteStatsViewModel, modifier: Modifier = Modifier) {
     val stats by viewModel.thisMonth.collectAsStateWithLifecycle()
+    val wasted by viewModel.wastedThisMonth.collectAsStateWithLifecycle()
     val month = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(viewModel.monthStart)
 
     Column(
@@ -74,6 +80,20 @@ fun WasteStatsScreen(viewModel: WasteStatsViewModel, modifier: Modifier = Modifi
             "$wastedPercent% of what left your kitchen this month was binned.",
             style = MaterialTheme.typography.bodyLarge
         )
+
+        // Hidden when nothing binned had a price, rather than showing a zero.
+        if (wasted > 0) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Wasted this month", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        NumberFormat.getCurrencyInstance().format(wasted),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = BinnedColor
+                    )
+                }
+            }
+        }
     }
 }
 
