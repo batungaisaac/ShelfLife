@@ -73,6 +73,14 @@ interface FoodItemDao {
     @Query("SELECT * FROM food_items WHERE status != 'ACTIVE' AND dateResolved >= :since")
     fun getResolvedSince(since: Date): Flow<List<FoodItem>>
 
+    // Foods binned most often, all time. Names are matched ignoring case and
+    // spaces so "Milk" and "milk " count as one food.
+    @Query(
+        "SELECT name, COUNT(*) AS times FROM food_items WHERE status = 'BINNED' " +
+            "GROUP BY LOWER(TRIM(name)) ORDER BY times DESC LIMIT :limit"
+    )
+    fun getMostBinned(limit: Int): Flow<List<BinnedFood>>
+
     // Same order as the full list, so searching doesn't reshuffle Home.
     @Query("SELECT * FROM food_items WHERE name LIKE '%' || :query || '%' ORDER BY expiryDate ASC")
     fun searchByName(query: String): Flow<List<FoodItem>>
