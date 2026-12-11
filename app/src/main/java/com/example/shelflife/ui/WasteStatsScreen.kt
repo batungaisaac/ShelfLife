@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -29,13 +31,14 @@ private val UsedColor = Color(0xFF2E7D32)
 private val BinnedColor = Color(0xFFC62828)
 
 /**
- * Waste Stats tab: this month's used vs binned counts, a split bar,
+ * Waste Stats tab: this month's used vs binned counts, a six-month chart, a split bar,
  * and how much money the binned food cost.
  */
 @Composable
 fun WasteStatsScreen(viewModel: WasteStatsViewModel, modifier: Modifier = Modifier) {
     val stats by viewModel.thisMonth.collectAsStateWithLifecycle()
     val wasted by viewModel.wastedThisMonth.collectAsStateWithLifecycle()
+    val bars by viewModel.lastSixMonths.collectAsStateWithLifecycle()
     val month = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(viewModel.monthStart)
 
     Column(
@@ -50,6 +53,8 @@ fun WasteStatsScreen(viewModel: WasteStatsViewModel, modifier: Modifier = Modifi
             CountCard("Used", stats.used, UsedColor, Modifier.weight(1f))
             CountCard("Binned", stats.binned, BinnedColor, Modifier.weight(1f))
         }
+
+        SixMonthChart(bars)
 
         if (stats.total == 0) {
             Text(
@@ -103,6 +108,33 @@ private fun CountCard(label: String, count: Int, color: Color, modifier: Modifie
         Column(modifier = Modifier.padding(16.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge)
             Text(count.toString(), style = MaterialTheme.typography.displayMedium, color = color)
+        }
+    }
+}
+
+/** Stacked bars for the last six months: green for used, red for binned on top. */
+@Composable
+private fun SixMonthChart(bars: List<MonthBar>) {
+    val max = bars.maxOfOrNull { it.used + it.binned } ?: 0
+    if (max == 0) return
+    // Tallest month gets 100dp, the rest scale from that.
+    val unit = 100.dp / max
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Last six months", style = MaterialTheme.typography.labelLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth().height(140.dp).padding(top = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                bars.forEach { bar ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.width(20.dp).height(unit * bar.binned).background(BinnedColor))
+                        Box(Modifier.width(20.dp).height(unit * bar.used).background(UsedColor))
+                        Text(bar.label, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
         }
     }
 }

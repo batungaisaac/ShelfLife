@@ -69,6 +69,10 @@ interface FoodItemDao {
     @Query("SELECT * FROM food_items WHERE status = 'BINNED' AND price IS NOT NULL AND dateResolved >= :since")
     fun getPricedBinnedSince(since: Date): Flow<List<FoodItem>>
 
+    // Everything used or binned since the given date, for the monthly chart.
+    @Query("SELECT * FROM food_items WHERE status != 'ACTIVE' AND dateResolved >= :since")
+    fun getResolvedSince(since: Date): Flow<List<FoodItem>>
+
     // Same order as the full list, so searching doesn't reshuffle Home.
     @Query("SELECT * FROM food_items WHERE name LIKE '%' || :query || '%' ORDER BY expiryDate ASC")
     fun searchByName(query: String): Flow<List<FoodItem>>
