@@ -23,6 +23,8 @@ class FoodRepository(private val foodItemDao: FoodItemDao) {
 
     fun resolvedSince(since: Date): Flow<List<FoodItem>> = foodItemDao.getResolvedSince(since)
 
+    fun mostBinned(limit: Int): Flow<List<BinnedFood>> = foodItemDao.getMostBinned(limit)
+
     fun pricedBinnedSince(since: Date): Flow<List<FoodItem>> = foodItemDao.getPricedBinnedSince(since)
 
     /** Items whose name contains [query]. */

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.shelflife.data.AppDatabase
+import com.example.shelflife.data.BinnedFood
 import com.example.shelflife.data.FoodRepository
 import com.example.shelflife.data.FoodItem
 import com.example.shelflife.data.ItemStatus
@@ -56,6 +57,10 @@ class WasteStatsViewModel(application: Application) : AndroidViewModel(applicati
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0.0)
+
+    // Top five foods that end up in the bin.
+    val mostBinned: StateFlow<List<BinnedFood>> = repository.mostBinned(5)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // The last six months, oldest first, ending with this month.
     val lastSixMonths: StateFlow<List<MonthBar>> = Calendar.getInstance().apply {

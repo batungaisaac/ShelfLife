@@ -29,3 +29,6 @@ data class FoodItem(
     val photoPath: String? = null,
     val price: Double? = null
 )
+
+/** A food name and how many times it has been binned, for Waste Stats. */
+data class BinnedFood(val name: String, val times: Int)
