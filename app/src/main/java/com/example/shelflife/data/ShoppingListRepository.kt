@@ -14,5 +14,7 @@ class ShoppingListRepository(private val shoppingListDao: ShoppingListDao) {
     /** True if an unticked entry with this name is already on the list. */
     suspend fun isOnList(name: String): Boolean = shoppingListDao.countUnchecked(name.trim()) > 0
 
+    suspend fun delete(item: ShoppingListItem) = shoppingListDao.delete(item)
+
     suspend fun deleteChecked() = shoppingListDao.deleteChecked()
 }

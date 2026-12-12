@@ -33,6 +33,10 @@ class ShoppingListViewModel(application: Application) : AndroidViewModel(applica
         repository.update(item.copy(isChecked = checked))
     }
 
+    fun delete(item: ShoppingListItem) = viewModelScope.launch {
+        repository.delete(item)
+    }
+
     fun clearTicked() = viewModelScope.launch {
         repository.deleteChecked()
     }

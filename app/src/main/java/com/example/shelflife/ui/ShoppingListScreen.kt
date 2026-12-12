@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -84,7 +85,11 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel, modifier: Modifier = Mo
 
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(items, key = { it.id }) { item ->
-                ShoppingListRow(item, onCheckedChange = { viewModel.setChecked(item, it) })
+                ShoppingListRow(
+                    item,
+                    onCheckedChange = { viewModel.setChecked(item, it) },
+                    onDelete = { viewModel.delete(item) }
+                )
                 HorizontalDivider()
             }
         }
@@ -108,7 +113,11 @@ private fun shareList(context: Context, items: List<ShoppingListItem>) {
 }
 
 @Composable
-private fun ShoppingListRow(item: ShoppingListItem, onCheckedChange: (Boolean) -> Unit) {
+private fun ShoppingListRow(
+    item: ShoppingListItem,
+    onCheckedChange: (Boolean) -> Unit,
+    onDelete: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -123,7 +132,11 @@ private fun ShoppingListRow(item: ShoppingListItem, onCheckedChange: (Boolean) -
             style = MaterialTheme.typography.bodyLarge,
             textDecoration = if (item.isChecked) TextDecoration.LineThrough else null,
             color = if (item.isChecked) MaterialTheme.colorScheme.onSurfaceVariant
-            else MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
         )
+        IconButton(onClick = onDelete) {
+            Icon(Icons.Filled.Delete, contentDescription = "Remove ${item.name}")
+        }
     }
 }
