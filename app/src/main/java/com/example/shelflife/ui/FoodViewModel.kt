@@ -26,6 +26,22 @@ import java.util.concurrent.TimeUnit
 // Default warning window, used until the user picks one in Settings.
 const val EXPIRING_SOON_DAYS = 3
 
+/** Ways the Home list can be ordered. Expiry is the default. */
+enum class HomeSort(val label: String) {
+    EXPIRY("Expiry date"),
+    NAME("Name"),
+    NEWEST("Newest first"),
+    PRICE("Price")
+}
+
+// Items with no price go to the bottom when sorting by price.
+fun List<FoodItem>.sortedFor(sort: HomeSort): List<FoodItem> = when (sort) {
+    HomeSort.EXPIRY -> sortedBy { it.expiryDate }
+    HomeSort.NAME -> sortedBy { it.name.lowercase() }
+    HomeSort.NEWEST -> sortedByDescending { it.id }
+    HomeSort.PRICE -> sortedByDescending { it.price ?: -1.0 }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class FoodViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -48,6 +64,13 @@ class FoodViewModel(application: Application) : AndroidViewModel(application) {
         _searchQuery.value = query
     }
 
+    private val _sort = MutableStateFlow(HomeSort.EXPIRY)
+    val sort: StateFlow<HomeSort> = _sort.asStateFlow()
+
+    fun setSort(sort: HomeSort) {
+        _sort.value = sort
+    }
+
     // Blank search shows everything; otherwise the DAO's name search, kept to Active items.
     private val activeMatchingSearch = _searchQuery.flatMapLatest { query ->
         if (query.isBlank()) repository.allActive
@@ -59,6 +82,7 @@ class FoodViewModel(application: Application) : AndroidViewModel(application) {
         .combine(_locationFilter) { items, location ->
             if (location == null) items else items.filter { it.location == location }
         }
+        .combine(_sort) { items, sort -> items.sortedFor(sort) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // Everything still in the kitchen, ignoring search and filters.
