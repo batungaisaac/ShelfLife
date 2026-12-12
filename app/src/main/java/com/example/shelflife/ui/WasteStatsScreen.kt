@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.shelflife.data.BinnedFood
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -32,18 +35,20 @@ private val BinnedColor = Color(0xFFC62828)
 
 /**
  * Waste Stats tab: this month's used vs binned counts, a six-month chart, a split bar,
- * and how much money the binned food cost.
+ * how much money the binned food cost, and the foods binned most often.
  */
 @Composable
 fun WasteStatsScreen(viewModel: WasteStatsViewModel, modifier: Modifier = Modifier) {
     val stats by viewModel.thisMonth.collectAsStateWithLifecycle()
     val wasted by viewModel.wastedThisMonth.collectAsStateWithLifecycle()
     val bars by viewModel.lastSixMonths.collectAsStateWithLifecycle()
+    val mostBinned by viewModel.mostBinned.collectAsStateWithLifecycle()
     val month = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(viewModel.monthStart)
 
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -55,6 +60,7 @@ fun WasteStatsScreen(viewModel: WasteStatsViewModel, modifier: Modifier = Modifi
         }
 
         SixMonthChart(bars)
+        MostBinnedCard(mostBinned)
 
         if (stats.total == 0) {
             Text(
@@ -108,6 +114,23 @@ private fun CountCard(label: String, count: Int, color: Color, modifier: Modifie
         Column(modifier = Modifier.padding(16.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge)
             Text(count.toString(), style = MaterialTheme.typography.displayMedium, color = color)
+        }
+    }
+}
+
+// All-time, so it shows even in a month where nothing has been binned yet.
+@Composable
+private fun MostBinnedCard(foods: List<BinnedFood>) {
+    if (foods.isEmpty()) return
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Most binned", style = MaterialTheme.typography.labelLarge)
+            foods.forEach { food ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(food.name, style = MaterialTheme.typography.bodyLarge)
+                    Text("${food.times}×", color = BinnedColor)
+                }
+            }
         }
     }
 }
