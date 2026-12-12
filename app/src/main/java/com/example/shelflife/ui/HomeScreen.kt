@@ -14,14 +14,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -31,6 +37,10 @@ import com.example.shelflife.data.FoodItem
 import com.example.shelflife.data.ItemStatus
 import com.example.shelflife.data.StorageLocation
 
+/*
+ * Home: everything still in the kitchen. Search by name, filter by location,
+ * pick a sort order, and swipe a row to mark it used or binned.
+ */
 @Composable
 fun HomeScreen(
     viewModel: FoodViewModel,
@@ -44,6 +54,7 @@ fun HomeScreen(
     val location by viewModel.locationFilter.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val warningDays by viewModel.warningDays.collectAsStateWithLifecycle()
+    val sort by viewModel.sort.collectAsStateWithLifecycle()
     val distance by supermarketViewModel.distance.collectAsStateWithLifecycle()
 
     // Check again each time Home comes back into view.
@@ -81,6 +92,7 @@ fun HomeScreen(
         )
 
         LocationFilterRow(selected = location, onSelect = viewModel::setLocationFilter)
+        SortMenu(selected = sort, onSelect = viewModel::setSort)
 
         if (items.isEmpty()) {
             val place = location
@@ -127,6 +139,26 @@ private fun LocationFilterRow(
                 onClick = { onSelect(option) },
                 label = { Text(option.label()) }
             )
+        }
+    }
+}
+
+// "Sort: Expiry date" button that opens a menu of the other orders.
+@Composable
+private fun SortMenu(selected: HomeSort, onSelect: (HomeSort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.padding(horizontal = 8.dp)) {
+        TextButton(onClick = { open = true }) { Text("Sort: ${selected.label}") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            HomeSort.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    onClick = {
+                        onSelect(option)
+                        open = false
+                    }
+                )
+            }
         }
     }
 }
