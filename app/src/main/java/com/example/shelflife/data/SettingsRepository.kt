@@ -27,12 +27,16 @@ class SettingsRepository(private val context: Context) {
     private val supermarketLatKey = doublePreferencesKey("supermarket_lat")
     private val supermarketLngKey = doublePreferencesKey("supermarket_lng")
     private val homeSortKey = stringPreferencesKey("home_sort")
+    private val autoDarkKey = booleanPreferencesKey("auto_dark")
 
     /** Shake to open Add Item. On by default. */
     val shakeEnabled: Flow<Boolean> = context.dataStore.data.map { it[shakeKey] ?: true }
 
     /** How many days before expiry an item counts as expiring soon. */
     val warningDays: Flow<Int> = context.dataStore.data.map { it[warningDaysKey] ?: EXPIRING_SOON_DAYS }
+
+    /** Switch to the dark theme when the light sensor says the room is dark. Off by default. */
+    val autoDark: Flow<Boolean> = context.dataStore.data.map { it[autoDarkKey] ?: false }
 
     /** Name of the Home sort order, or null if the user never changed it. */
     val homeSort: Flow<String?> = context.dataStore.data.map { it[homeSortKey] }
@@ -50,6 +54,10 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setWarningDays(days: Int) {
         context.dataStore.edit { it[warningDaysKey] = days }
+    }
+
+    suspend fun setAutoDark(enabled: Boolean) {
+        context.dataStore.edit { it[autoDarkKey] = enabled }
     }
 
     suspend fun setHomeSort(name: String) {

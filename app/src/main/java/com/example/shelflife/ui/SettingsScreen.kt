@@ -43,6 +43,8 @@ fun SettingsScreen(
     shakeEnabled: Boolean,
     warningDays: Int,
     onShakeChange: (Boolean) -> Unit,
+    autoDark: Boolean,
+    onAutoDarkChange: (Boolean) -> Unit,
     onWarningDaysChange: (Int) -> Unit,
     supermarket: Supermarket?,
     onSaveLocation: (onDone: (Boolean) -> Unit) -> Unit,
@@ -84,6 +86,10 @@ fun SettingsScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Shake to open Expiring Soon", modifier = Modifier.weight(1f))
                 Switch(checked = shakeEnabled, onCheckedChange = onShakeChange)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Auto dark in low light", modifier = Modifier.weight(1f))
+                Switch(checked = autoDark, onCheckedChange = onAutoDarkChange)
             }
             Text("Warn me $warningDays days before an item expires")
             Slider(

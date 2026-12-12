@@ -27,6 +27,7 @@ class SettingsActivity : ComponentActivity() {
         settings = SettingsRepository(applicationContext)
         setContent {
             val shakeEnabled by settings.shakeEnabled.collectAsState(initial = true)
+            val autoDark by settings.autoDark.collectAsState(initial = false)
             val warningDays by settings.warningDays.collectAsState(initial = EXPIRING_SOON_DAYS)
             val supermarket by settings.supermarket.collectAsState(initial = null)
             ShelfLifeTheme {
@@ -34,6 +35,8 @@ class SettingsActivity : ComponentActivity() {
                     shakeEnabled = shakeEnabled,
                     warningDays = warningDays,
                     onShakeChange = { lifecycleScope.launch { settings.setShakeEnabled(it) } },
+                    autoDark = autoDark,
+                    onAutoDarkChange = { lifecycleScope.launch { settings.setAutoDark(it) } },
                     onWarningDaysChange = { lifecycleScope.launch { settings.setWarningDays(it) } },
                     supermarket = supermarket,
                     onSaveLocation = ::saveCurrentLocation,
