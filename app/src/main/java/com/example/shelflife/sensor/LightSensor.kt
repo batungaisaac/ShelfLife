@@ -30,7 +30,9 @@ class LightSensor(context: Context) : SensorEventListener, DefaultLifecycleObser
         sensorManager.registerListener(this, light, SensorManager.SENSOR_DELAY_NORMAL)
     }
 
-    override fun onPause(owner: LifecycleOwner) = sensorManager.unregisterListener(this)
+    override fun onPause(owner: LifecycleOwner) = stop()
+
+    fun stop() = sensorManager.unregisterListener(this)
 
     override fun onSensorChanged(event: SensorEvent) {
         val lux = event.values[0]

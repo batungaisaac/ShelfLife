@@ -11,7 +11,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.shelflife.data.SettingsRepository
@@ -20,6 +24,7 @@ import com.example.shelflife.notify.SCREEN_EXPIRING_SOON
 import com.example.shelflife.notify.createExpiryChannel
 import com.example.shelflife.notify.hasNotificationPermission
 import com.example.shelflife.notify.scheduleDailyExpiryCheck
+import com.example.shelflife.sensor.LightSensor
 import com.example.shelflife.sensor.ShakeDetector
 import com.example.shelflife.ui.FoodViewModel
 import com.example.shelflife.ui.ShelfLifeApp
@@ -85,8 +90,21 @@ class MainActivity : ComponentActivity() {
 
         // The top bar is always navy, so keep the status bar icons white.
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
+        val lightSensor = LightSensor(this)
+        val autoDarkSetting = SettingsRepository(this).autoDark
         setContent {
-            ShelfLifeTheme {
+            val autoDark by autoDarkSetting.collectAsStateWithLifecycle(initialValue = false)
+            val roomIsDark by lightSensor.isDark.collectAsStateWithLifecycle()
+            val useSensor = autoDark && lightSensor.isAvailable
+            // Only listen to the light sensor while the setting is on.
+            DisposableEffect(useSensor) {
+                if (useSensor) lifecycle.addObserver(lightSensor)
+                onDispose {
+                    lifecycle.removeObserver(lightSensor)
+                    lightSensor.stop()
+                }
+            }
+            ShelfLifeTheme(darkTheme = if (useSensor) roomIsDark else isSystemInDarkTheme()) {
                 ShelfLifeApp(viewModel, shakes = openExpiring)
             }
         }

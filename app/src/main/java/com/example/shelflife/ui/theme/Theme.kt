@@ -1,5 +1,10 @@
 package com.example.shelflife.ui.theme
 
+/*
+ * ShelfLife's light and dark colour schemes. MainActivity decides which one to use:
+ * the phone's dark mode setting, or the light sensor when "Auto dark" is on.
+ */
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
