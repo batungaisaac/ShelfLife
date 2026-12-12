@@ -33,6 +33,11 @@ class ShoppingListViewModel(application: Application) : AndroidViewModel(applica
         repository.update(item.copy(isChecked = checked))
     }
 
+    fun rename(item: ShoppingListItem, name: String) = viewModelScope.launch {
+        val trimmed = name.trim()
+        if (trimmed.isNotEmpty()) repository.update(item.copy(name = trimmed))
+    }
+
     fun delete(item: ShoppingListItem) = viewModelScope.launch {
         repository.delete(item)
     }

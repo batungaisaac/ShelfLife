@@ -17,6 +17,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,10 +41,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.shelflife.data.ShoppingListItem
 
+/*
+ * Shopping list tab: add items, tick them off, rename or remove them,
+ * clear the ticked ones and share what's left.
+ */
 @Composable
 fun ShoppingListScreen(viewModel: ShoppingListViewModel, modifier: Modifier = Modifier) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     var newItem by rememberSaveable { mutableStateOf("") }
+    // Id of the item being renamed, kept by id so the dialog survives rotation.
+    var renamingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
 
     fun addItem() {
@@ -88,12 +96,35 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel, modifier: Modifier = Mo
                 ShoppingListRow(
                     item,
                     onCheckedChange = { viewModel.setChecked(item, it) },
+                    onRename = { renamingId = item.id },
                     onDelete = { viewModel.delete(item) }
                 )
                 HorizontalDivider()
             }
         }
     }
+
+    items.find { it.id == renamingId }?.let { item ->
+        RenameDialog(
+            current = item.name,
+            onSave = { viewModel.rename(item, it); renamingId = null },
+            onDismiss = { renamingId = null }
+        )
+    }
+}
+
+@Composable
+private fun RenameDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Rename item") },
+        text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true) },
+        confirmButton = {
+            TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 // Sends what's still left to buy as plain text. ACTION_SEND is implicit, so the
@@ -116,6 +147,7 @@ private fun shareList(context: Context, items: List<ShoppingListItem>) {
 private fun ShoppingListRow(
     item: ShoppingListItem,
     onCheckedChange: (Boolean) -> Unit,
+    onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
     Row(
@@ -135,6 +167,9 @@ private fun ShoppingListRow(
             else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
+        IconButton(onClick = onRename) {
+            Icon(Icons.Filled.Edit, contentDescription = "Rename ${item.name}")
+        }
         IconButton(onClick = onDelete) {
             Icon(Icons.Filled.Delete, contentDescription = "Remove ${item.name}")
         }
