@@ -64,11 +64,15 @@ class FoodViewModel(application: Application) : AndroidViewModel(application) {
         _searchQuery.value = query
     }
 
-    private val _sort = MutableStateFlow(HomeSort.EXPIRY)
-    val sort: StateFlow<HomeSort> = _sort.asStateFlow()
+    private val settings = SettingsRepository(application)
 
-    fun setSort(sort: HomeSort) {
-        _sort.value = sort
+    // Saved in Settings so the list keeps its order after the app is closed.
+    val sort: StateFlow<HomeSort> = settings.homeSort
+        .map { name -> HomeSort.entries.find { it.name == name } ?: HomeSort.EXPIRY }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeSort.EXPIRY)
+
+    fun setSort(sort: HomeSort) = viewModelScope.launch {
+        settings.setHomeSort(sort.name)
     }
 
     // Blank search shows everything; otherwise the DAO's name search, kept to Active items.
@@ -82,7 +86,7 @@ class FoodViewModel(application: Application) : AndroidViewModel(application) {
         .combine(_locationFilter) { items, location ->
             if (location == null) items else items.filter { it.location == location }
         }
-        .combine(_sort) { items, sort -> items.sortedFor(sort) }
+        .combine(sort) { items, sort -> items.sortedFor(sort) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // Everything still in the kitchen, ignoring search and filters.
@@ -90,7 +94,7 @@ class FoodViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // The warning window from Settings, so this screen matches the daily notification.
-    val warningDays: StateFlow<Int> = SettingsRepository(application).warningDays
+    val warningDays: StateFlow<Int> = settings.warningDays
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EXPIRING_SOON_DAYS)
 
     val expiringSoonItems: StateFlow<List<FoodItem>> = warningDays

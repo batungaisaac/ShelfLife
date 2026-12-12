@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.shelflife.ui.EXPIRING_SOON_DAYS
 import kotlinx.coroutines.flow.Flow
@@ -25,12 +26,16 @@ class SettingsRepository(private val context: Context) {
     private val warningDaysKey = intPreferencesKey("expiring_soon_days")
     private val supermarketLatKey = doublePreferencesKey("supermarket_lat")
     private val supermarketLngKey = doublePreferencesKey("supermarket_lng")
+    private val homeSortKey = stringPreferencesKey("home_sort")
 
     /** Shake to open Add Item. On by default. */
     val shakeEnabled: Flow<Boolean> = context.dataStore.data.map { it[shakeKey] ?: true }
 
     /** How many days before expiry an item counts as expiring soon. */
     val warningDays: Flow<Int> = context.dataStore.data.map { it[warningDaysKey] ?: EXPIRING_SOON_DAYS }
+
+    /** Name of the Home sort order, or null if the user never changed it. */
+    val homeSort: Flow<String?> = context.dataStore.data.map { it[homeSortKey] }
 
     // Null until the user saves one.
     val supermarket: Flow<Supermarket?> = context.dataStore.data.map { prefs ->
@@ -45,6 +50,10 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setWarningDays(days: Int) {
         context.dataStore.edit { it[warningDaysKey] = days }
+    }
+
+    suspend fun setHomeSort(name: String) {
+        context.dataStore.edit { it[homeSortKey] = name }
     }
 
     suspend fun setSupermarket(latitude: Double, longitude: Double) {
