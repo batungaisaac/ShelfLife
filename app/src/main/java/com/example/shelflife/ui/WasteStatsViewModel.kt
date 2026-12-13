@@ -62,6 +62,10 @@ class WasteStatsViewModel(application: Application) : AndroidViewModel(applicati
     val mostBinned: StateFlow<List<BinnedFood>> = repository.mostBinned(5)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    // Every binned item, for the CSV export.
+    val binnedItems: StateFlow<List<FoodItem>> = repository.byStatus(ItemStatus.BINNED)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     // The last six months, oldest first, ending with this month.
     val lastSixMonths: StateFlow<List<MonthBar>> = Calendar.getInstance().apply {
         time = monthStart
