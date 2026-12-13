@@ -11,8 +11,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +23,7 @@ import com.example.shelflife.notify.createExpiryChannel
 import com.example.shelflife.notify.hasNotificationPermission
 import com.example.shelflife.notify.scheduleDailyExpiryCheck
 import com.example.shelflife.sensor.LightSensor
+import com.example.shelflife.sensor.useDarkTheme
 import com.example.shelflife.sensor.ShakeDetector
 import com.example.shelflife.ui.FoodViewModel
 import com.example.shelflife.ui.ShelfLifeApp
@@ -94,17 +93,7 @@ class MainActivity : ComponentActivity() {
         val autoDarkSetting = SettingsRepository(this).autoDark
         setContent {
             val autoDark by autoDarkSetting.collectAsStateWithLifecycle(initialValue = false)
-            val roomIsDark by lightSensor.isDark.collectAsStateWithLifecycle()
-            val useSensor = autoDark && lightSensor.isAvailable
-            // Only listen to the light sensor while the setting is on.
-            DisposableEffect(useSensor) {
-                if (useSensor) lifecycle.addObserver(lightSensor)
-                onDispose {
-                    lifecycle.removeObserver(lightSensor)
-                    lightSensor.stop()
-                }
-            }
-            ShelfLifeTheme(darkTheme = if (useSensor) roomIsDark else isSystemInDarkTheme()) {
+            ShelfLifeTheme(darkTheme = lightSensor.useDarkTheme(autoDark)) {
                 ShelfLifeApp(viewModel, shakes = openExpiring)
             }
         }

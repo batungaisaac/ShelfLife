@@ -5,7 +5,13 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,4 +56,22 @@ class LightSensor(context: Context) : SensorEventListener, DefaultLifecycleObser
         private const val DARK_BELOW = 15f
         private const val LIGHT_ABOVE = 40f
     }
+}
+
+// Which theme a screen should use: the light sensor when Auto dark is on (and the
+// phone has one), otherwise the phone's own dark mode. Used by both activities.
+@Composable
+fun LightSensor.useDarkTheme(autoDark: Boolean): Boolean {
+    val roomIsDark by isDark.collectAsStateWithLifecycle()
+    val useSensor = autoDark && isAvailable
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // Only listen to the light sensor while the setting is on.
+    DisposableEffect(useSensor) {
+        if (useSensor) lifecycle.addObserver(this@useDarkTheme)
+        onDispose {
+            lifecycle.removeObserver(this@useDarkTheme)
+            stop()
+        }
+    }
+    return if (useSensor) roomIsDark else isSystemInDarkTheme()
 }
